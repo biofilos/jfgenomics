@@ -43,6 +43,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Validate deployment variables
+        env:
+          ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          ECR_URI: ${{ vars.ECR_REPOSITORY_URI }}
+          CLUSTER: ${{ vars.ECS_CLUSTER_NAME }}
+          SERVICE: ${{ vars.ECS_SERVICE_NAME }}
+        run: |
+          fail=0
+          for pair in \
+            "AWS_DEPLOY_ROLE_ARN=$ROLE_ARN" \
+            "ECR_REPOSITORY_URI=$ECR_URI" \
+            "ECS_CLUSTER_NAME=$CLUSTER" \
+            "ECS_SERVICE_NAME=$SERVICE"; do
+            name="${pair%%=*}"
+            value="${pair#*=}"
+            if [ -z "$value" ]; then
+              echo "::error::Repository variable $name is empty or not set"
+              fail=1
+            else
+              echo "$name=$value"
+            fi
+          done
+          exit $fail
+
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
