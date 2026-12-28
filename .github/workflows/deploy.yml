@@ -46,6 +46,8 @@ jobs:
   deploy:
     needs: test
     runs-on: ubuntu-latest
+    # Variables are configured as environment variables under "prod".
+    environment: prod
     steps:
       - uses: actions/checkout@v4
 
