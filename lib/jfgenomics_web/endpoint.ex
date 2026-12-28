@@ -33,7 +33,8 @@ defmodule JfgenomicsWeb.Endpoint do
     socket "/phoenix/live_reload/socket", Phoenix.LiveReloader.Socket
     plug Phoenix.LiveReloader
     plug Phoenix.CodeReloader
-    plug Phoenix.Ecto.CheckRepoStatus, otp_app: :jfgenomics
+    # Database disabled — see docs/restoring_database.md.
+    # plug Phoenix.Ecto.CheckRepoStatus, otp_app: :jfgenomics
   end
 
   plug Phoenix.LiveDashboard.RequestLogger,

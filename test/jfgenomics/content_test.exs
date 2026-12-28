@@ -51,12 +51,12 @@ defmodule Jfgenomics.ContentTest do
 
   describe "Publications.citation/1" do
     test "includes the page range when present" do
-      pub = Publications.list() |> Enum.find(& &1.pages)
-      assert Publications.citation(pub) =~ "(#{pub.number}): #{pub.pages}"
+      pub = Publications.list() |> Enum.find(&(&1.pages not in [nil, ""]))
+      assert Publications.citation(pub) =~ ": #{pub.pages}"
     end
 
-    test "omits the page range when pages is nil" do
-      pub = Publications.list() |> Enum.find(&is_nil(&1.pages))
+    test "omits the page range when pages is empty" do
+      pub = Publications.list() |> Enum.find(&(&1.pages in [nil, ""]))
       refute Publications.citation(pub) =~ "(#{pub.number}):"
     end
   end

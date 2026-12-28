@@ -9,7 +9,9 @@ defmodule Jfgenomics.Application do
   def start(_type, _args) do
     children = [
       JfgenomicsWeb.Telemetry,
-      Jfgenomics.Repo,
+      # Database disabled: the site does not use the database yet.
+      # To re-enable, uncomment the line below and follow docs/restoring_database.md.
+      # Jfgenomics.Repo,
       {DNSCluster, query: Application.get_env(:jfgenomics, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Jfgenomics.PubSub},
       # Start a worker by calling: Jfgenomics.Worker.start_link(arg)

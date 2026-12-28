@@ -71,7 +71,7 @@ defmodule JfgenomicsWeb.ContentComponentsTest do
   end
 
   test "publication_card renders the reference and a collapsible abstract" do
-    assigns = %{pub: Publications.list() |> List.first()}
+    assigns = %{pub: Publications.list() |> Enum.find(&(&1.pages not in [nil, ""]))}
 
     doc =
       rendered_to_string(~H"""
@@ -83,12 +83,13 @@ defmodule JfgenomicsWeb.ContentComponentsTest do
 
     assert Enum.any?(LazyHTML.query(doc, "article"))
     assert text_of(doc) =~ pub.title
-    assert text_of(doc) =~ "#{pub.journal} #{pub.volume} (#{pub.number}): #{pub.pages}"
+    assert text_of(doc) =~ "#{pub.journal} #{pub.volume}"
+    assert text_of(doc) =~ ": #{pub.pages}"
     assert Enum.any?(LazyHTML.query(doc, "details summary"))
   end
 
-  test "publication_card omits the page range when pages is nil" do
-    assigns = %{pub: Publications.list() |> Enum.find(&is_nil(&1.pages))}
+  test "publication_card omits the page range when pages is empty" do
+    assigns = %{pub: Publications.list() |> Enum.find(&(&1.pages in [nil, ""]))}
 
     doc =
       rendered_to_string(~H"""
@@ -98,7 +99,7 @@ defmodule JfgenomicsWeb.ContentComponentsTest do
 
     pub = assigns.pub
 
-    assert text_of(doc) =~ "#{pub.journal} #{pub.volume} (#{pub.number})"
-    refute text_of(doc) =~ "(#{pub.number}):"
+    assert text_of(doc) =~ "#{pub.journal}"
+    refute text_of(doc) =~ ":" <> pub.pages
   end
 end

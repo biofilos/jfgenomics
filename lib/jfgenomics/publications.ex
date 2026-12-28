@@ -146,7 +146,7 @@ defmodule Jfgenomics.Publications do
   """
   def citation(pub) do
     reference = "#{pub.journal} #{pub.volume} (#{pub.number})"
-    reference = if pub.pages, do: "#{reference}: #{pub.pages}", else: reference
+    reference = if pub.pages not in [nil, ""], do: "#{reference}: #{pub.pages}", else: reference
     "#{pub.authors} (#{pub.year}). #{pub.title}. #{reference}"
   end
 end

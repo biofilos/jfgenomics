@@ -17,6 +17,7 @@ defmodule JfgenomicsWeb.Router do
   scope "/", JfgenomicsWeb do
     pipe_through :browser
 
+    get "/health", HealthController, :show
     get "/", PageController, :home
     get "/education", PageController, :education
     get "/publications", PageController, :publications
