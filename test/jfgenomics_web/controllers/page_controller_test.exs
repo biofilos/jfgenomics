@@ -45,6 +45,7 @@ defmodule JfgenomicsWeb.PageControllerTest do
     assert length(Enum.to_list(LazyHTML.query(doc, "#publications article"))) == 7
     # Each publication card exposes its abstract behind a <details> toggle
     assert length(Enum.to_list(LazyHTML.query(doc, "#publications article details summary"))) == 7
+    assert length(Enum.to_list(LazyHTML.query(doc, "#presentations li"))) == 3
   end
 
   test "GET /experience", %{conn: conn} do

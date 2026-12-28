@@ -22,7 +22,8 @@ defmodule JfgenomicsWeb.PageController do
   def publications(conn, _params) do
     render(conn, :publications,
       page_title: "Publications",
-      publications: Content.publications()
+      publications: Content.publications(),
+      presentations: Content.presentations()
     )
   end
 

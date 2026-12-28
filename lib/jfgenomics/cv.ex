@@ -1,5 +1,5 @@
 defmodule Jfgenomics.Cv do
-  alias Jfgenomics.{Education, Experience, Publications, Awards, Courses}
+  alias Jfgenomics.{Education, Experience, Publications, Awards, Presentations}
 
   @intro """
   Computational biologist with a PhD in Biological Sciences from Vanderbilt University and a decade of experience across evolutionary genomics, software engineering, and cloud infrastructure. In senior roles at biotechnology companies, software deployment ventures, and leading academic research institutions in Japan and Singapore, I have designed scalable AWS-based next-generation sequencing (NGS) workflows, built full-stack web applications for bioinformatics analysis, and developed comparative genomics algorithms for drug discovery. I combine expertise in multi-omics and evolutionary genomics with hands-on skills in Python, R, Elixir, Nextflow, and cloud-native DevOps to translate complex biological questions into robust software and testable hypotheses.
@@ -73,5 +73,27 @@ defmodule Jfgenomics.Cv do
   def publications() do
     pub_list = Publications.list() |> Enum.filter(& &1.for_cv)
     process_list("Publications", pub_list, &process_pub/1)
+  end
+
+  def process_pre(%{title: title, event: event, place: place, country: country, date: date}) do
+    sep = if String.ends_with?(title, "?"), do: "", else: "."
+    "- #{title}#{sep} #{event}. #{date} #{place}, #{country}"
+  end
+
+  def presentations() do
+    process_list("Presentations", Presentations, &process_pre/1)
+  end
+
+  def make() do
+    """
+    # Juan Felipe Ortiz
+    + 555 555-5555 | mail@example.com | https://juanfortiz.com
+
+    #{education()}
+    #{awards()}
+    #{experience()}
+    #{publications()}
+    #{presentations()}
+    """
   end
 end

@@ -1,7 +1,16 @@
 defmodule Jfgenomics.ContentTest do
   use ExUnit.Case, async: true
 
-  alias Jfgenomics.{Awards, Content, Courses, Education, Experience, Publications, Skills}
+  alias Jfgenomics.{
+    Awards,
+    Content,
+    Courses,
+    Education,
+    Experience,
+    Presentations,
+    Publications,
+    Skills
+  }
 
   describe "Jfgenomics.Content facade" do
     test "accessors delegate to the section modules" do
@@ -9,6 +18,7 @@ defmodule Jfgenomics.ContentTest do
       assert Content.courses() == Courses.list()
       assert Content.education() == Education.list()
       assert Content.experience() == Experience.list()
+      assert Content.presentations() == Presentations.list()
       assert Content.publications() == Publications.list()
       assert Content.skills() == Skills.list()
     end
@@ -21,6 +31,7 @@ defmodule Jfgenomics.ContentTest do
           Courses.list() ++
           Education.list() ++
           Experience.list() ++
+          Presentations.list() ++
           Publications.list() ++
           Skills.list()
 

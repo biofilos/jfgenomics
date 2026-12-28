@@ -1,8 +1,8 @@
 defmodule JfgenomicsWeb.IconListItem do
   @moduledoc """
   List row with a leading icon tile, a title/subtitle, and trailing
-  pill badges. Used for the Awards and Courses lists on the Education
-  page.
+  pill badges. Used for the Presentations list on the Publications page
+  and the Awards and Courses lists on the Education page.
 
   Wrap the items in a `<ul>` with divide/border styles:
 

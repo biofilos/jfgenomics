@@ -3,12 +3,31 @@
     <header class="mb-12">
       <h1 class="text-4xl font-bold tracking-tight">Publications</h1>
       <p class="mt-2 text-base-content/70">
-        Peer-reviewed work from my time in academia.
+        Peer-reviewed work and presentations from my time in academia.
       </p>
     </header>
 
     <div id="publications" class="grid grid-cols-1 gap-4">
       <.publication_card :for={pub <- @publications} pub={pub} />
     </div>
+
+    <section class="pt-12">
+      <h2 class="text-3xl font-bold tracking-tight">Oral and Poster Presentations</h2>
+      <ul
+        id="presentations"
+        class="mt-6 divide-y divide-base-300 rounded-box border border-base-300 bg-base-100 shadow-sm"
+      >
+        <.icon_list_item
+          :for={presentation <- @presentations}
+          icon="hero-presentation-chart-bar"
+          title={presentation.title}
+          subtitle={presentation.event}
+          badges={[
+            "#{presentation.place}, #{presentation.country}",
+            presentation.date
+          ]}
+        />
+      </ul>
+    </section>
   </div>
 </Layouts.app>
