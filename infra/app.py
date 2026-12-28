@@ -25,6 +25,7 @@ if not account:
 domain_name = app.node.try_get_context("domain_name") or "juanfortiz.com"
 github_repo = app.node.try_get_context("github_repo") or "biofilos/jfgenomics"
 github_branch = app.node.try_get_context("github_branch") or "main"
+deploy_environment = app.node.try_get_context("deploy_environment") or "prod"
 hosted_zone_id = app.node.try_get_context("hosted_zone_id")
 github_oidc_provider_arn = app.node.try_get_context("github_oidc_provider_arn")
 price_class = app.node.try_get_context("price_class") or "100"
@@ -44,6 +45,7 @@ foundation = FoundationStack(
     domain_name=domain_name,
     github_repo=github_repo,
     github_branch=github_branch,
+    deploy_environment=deploy_environment,
     hosted_zone_id=hosted_zone_id,
     github_oidc_provider_arn=github_oidc_provider_arn,
 )

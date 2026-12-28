@@ -21,6 +21,7 @@ class FoundationStack(Stack):
         domain_name: str,
         github_repo: str,
         github_branch: str,
+        deploy_environment: str = "prod",
         hosted_zone_id: str | None = None,
         github_oidc_provider_arn: str | None = None,
         **kwargs,
@@ -87,9 +88,13 @@ class FoundationStack(Stack):
                         "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
                     },
                     "StringLike": {
-                        "token.actions.githubusercontent.com:sub": (
-                            f"repo:{github_repo}:ref:refs/heads/{github_branch}"
-                        )
+                        # Jobs without an environment get the branch ref subject;
+                        # jobs using the "prod" GitHub environment (see
+                        # .github/workflows/deploy.yml) get the environment subject.
+                        "token.actions.githubusercontent.com:sub": [
+                            f"repo:{github_repo}:ref:refs/heads/{github_branch}",
+                            f"repo:{github_repo}:environment:{deploy_environment}",
+                        ]
                     },
                 },
             ),
