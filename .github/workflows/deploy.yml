@@ -15,6 +15,12 @@ concurrency:
 
 env:
   AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+  # Account-specific defaults for this deployment; override with repository
+  # variables of the same name if anything changes.
+  AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN || 'arn:aws:iam::974830243624:role/jfgenomics-github-deploy' }}
+  ECR_REPOSITORY_URI: ${{ vars.ECR_REPOSITORY_URI || '974830243624.dkr.ecr.us-east-1.amazonaws.com/jfgenomics' }}
+  ECS_CLUSTER_NAME: ${{ vars.ECS_CLUSTER_NAME || 'JfgenomicsSiteStack-ClusterEB0386A7-qqDeczo0F45Q' }}
+  ECS_SERVICE_NAME: ${{ vars.ECS_SERVICE_NAME || 'JfgenomicsSiteStack-ServiceD69D759B-GgEnNLgPMGwA' }}
 
 jobs:
   test:
@@ -43,34 +49,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Validate deployment variables
-        env:
-          ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          ECR_URI: ${{ vars.ECR_REPOSITORY_URI }}
-          CLUSTER: ${{ vars.ECS_CLUSTER_NAME }}
-          SERVICE: ${{ vars.ECS_SERVICE_NAME }}
-        run: |
-          fail=0
-          for pair in \
-            "AWS_DEPLOY_ROLE_ARN=$ROLE_ARN" \
-            "ECR_REPOSITORY_URI=$ECR_URI" \
-            "ECS_CLUSTER_NAME=$CLUSTER" \
-            "ECS_SERVICE_NAME=$SERVICE"; do
-            name="${pair%%=*}"
-            value="${pair#*=}"
-            if [ -z "$value" ]; then
-              echo "::error::Repository variable $name is empty or not set"
-              fail=1
-            else
-              echo "$name=$value"
-            fi
-          done
-          exit $fail
-
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Log in to Amazon ECR
@@ -79,7 +61,7 @@ jobs:
 
       - name: Build and push image
         env:
-          ECR_REPOSITORY_URI: ${{ vars.ECR_REPOSITORY_URI }}
+          ECR_REPOSITORY_URI: ${{ env.ECR_REPOSITORY_URI }}
         run: |
           docker buildx build \
             --platform linux/amd64 \
@@ -88,9 +70,6 @@ jobs:
             --push .
 
       - name: Trigger ECS deployment
-        env:
-          ECS_CLUSTER_NAME: ${{ vars.ECS_CLUSTER_NAME }}
-          ECS_SERVICE_NAME: ${{ vars.ECS_SERVICE_NAME }}
         run: |
           aws ecs update-service \
             --cluster "$ECS_CLUSTER_NAME" \
