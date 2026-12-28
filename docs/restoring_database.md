@@ -1,7 +1,7 @@
 # Restoring the database
 
 The site does not use a database yet, so Ecto/Postgres startup was disabled to
-keep the production image and App Runner service lightweight (no RDS instance,
+keep the production image and ECS service lightweight (no RDS instance,
 no `DATABASE_URL`, no connection pool). The Ecto code, dependencies, repo
 module, and migrations directory were intentionally left in place.
 
@@ -29,13 +29,14 @@ untouched.
 
 Pick one:
 
-- **Amazon RDS** (same account/region as App Runner). If RDS is in a VPC and
-  not publicly accessible, either create an App Runner VPC connector / ingress
-  connection or use a publicly accessible RDS instance with `ssl: true`. Add
-  the CDK-managed configuration to `infra/stacks/site_stack.py`.
-- **External managed Postgres** (e.g. Neon, Supabase). App Runner has no
-  private networking requirement for these; use the provided connection string
-  with `?sslmode=require`.
+- **Amazon RDS** (same account/region, `us-east-1`). The Fargate task runs in a
+  public subnet with a public IP and no NAT gateway. Easiest is a publicly
+  accessible RDS instance with `ssl: true`, restricted by security group to
+  the Fargate task's security group. For a private RDS instance, add a NAT
+  gateway or VPC endpoints to `infra/stacks/site_stack.py`.
+- **External managed Postgres** (e.g. Neon, Supabase). Reachable from the
+  public-subnet Fargate task; use the provided connection string with
+  `?sslmode=require`.
 
 Create a database (e.g. `jfgenomics_prod`) and a user with access to it.
 
@@ -58,8 +59,8 @@ Create a database (e.g. `jfgenomics_prod`) and a user with access to it.
 
 ### 3. Configure the environment
 
-In `infra/stacks/site_stack.py`, add to the App Runner service's
-`runtime_environment_variables` (or secrets, for credentials):
+In `infra/stacks/site_stack.py`, add to the Fargate container's `environment`
+(or `secrets` with a Secrets Manager secret, for credentials):
 
 - `DATABASE_URL` — e.g. `ecto://USER:PASS@HOST:5432/jfgenomics_prod`
   (store as a Secrets Manager/SSM secret, not plaintext)
@@ -71,13 +72,14 @@ Keep `PHX_SERVER`, `PHX_HOST`, `PORT`, and the generated `SECRET_KEY_BASE`.
 ### 4. Run migrations
 
 The release already contains `Jfgenomics.Release.migrate/0` and the
-`rel/overlays/bin/migrate` script. App Runner has no pre-deploy hook, so pick
-one of:
+`rel/overlays/bin/migrate` script. ECS has no built-in pre-deploy migration
+hook, so pick one of:
 
 - **From the running image** (recommended): run the release's `bin/migrate`
   command as a one-off task with the same environment variables, e.g.
   `docker run --rm --env-file .env PROD_IMAGE /app/bin/migrate`, or an ECS
-  Fargate task using the same image and env.
+  `run-task` using the same task definition/network config and a command
+  override of `/app/bin/migrate`.
 - **From your machine** with a tunnel/security-group rule to the database:
   `DATABASE_URL=... mix ecto.migrate`.
 - **On boot** (only if migrations are safe to run concurrently): change the
@@ -87,13 +89,13 @@ one of:
 
 - Locally: `mix ecto.create && mix ecto.migrate && mix test`
   (dev config uses local Postgres from `config/dev.exs`).
-- Deploy with `cdk deploy JfgenomicsSiteStack` (or let GitHub Actions push a
+- Deploy with `npx cdk deploy JfgenomicsSiteStack` (or let GitHub Actions push a
   new image) after the env vars and secret are in place.
-- Verify `/health` still returns 200 and check App Runner logs for Repo startup
+- Verify `/health` still returns 200 and check the ECS task logs for Repo startup
   errors.
 
 ### 6. When you no longer need it
 
 Reverse the steps above (comment the same lines) and remove `DATABASE_URL`
-from the App Runner configuration. `infra/stacks/site_stack.py` has no RDS
-resources yet, so nothing else needs to be torn down unless you added them.
+from the Fargate container configuration. `infra/stacks/site_stack.py` has no
+RDS resources yet, so nothing else needs to be torn down unless you added them.

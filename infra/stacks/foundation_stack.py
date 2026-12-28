@@ -93,7 +93,7 @@ class FoundationStack(Stack):
                     },
                 },
             ),
-            description="Deploys jfgenomics images to ECR and triggers App Runner deployments",
+            description="Deploys jfgenomics images to ECR and triggers ECS deployments",
         )
 
         # ECR login token has no resource-level scope.

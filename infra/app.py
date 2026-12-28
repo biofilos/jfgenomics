@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AWS CDK app for jfgenomics: ECR, App Runner, CloudFront, Route 53."""
+"""AWS CDK app for jfgenomics: ECR, ECS Fargate, ALB, CloudFront, Route 53."""
 
 import os
 
@@ -28,6 +28,12 @@ github_branch = app.node.try_get_context("github_branch") or "main"
 hosted_zone_id = app.node.try_get_context("hosted_zone_id")
 github_oidc_provider_arn = app.node.try_get_context("github_oidc_provider_arn")
 price_class = app.node.try_get_context("price_class") or "100"
+enable_custom_domain_raw = app.node.try_get_context("enable_custom_domain")
+enable_custom_domain = (
+    str(enable_custom_domain_raw).lower() != "false"
+    if enable_custom_domain_raw is not None
+    else True
+)
 
 env = cdk.Environment(account=account, region=region)
 
@@ -48,9 +54,11 @@ site = SiteStack(
     env=env,
     domain_name=domain_name,
     repository_uri=foundation.repository.repository_uri,
+    repository_arn=foundation.repository.repository_arn,
     certificate_arn=foundation.certificate.certificate_arn,
     deploy_role_arn=foundation.deploy_role.role_arn,
     price_class=price_class,
+    custom_domain=enable_custom_domain,
 )
 site.add_dependency(foundation)
 

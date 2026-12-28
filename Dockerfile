@@ -22,7 +22,7 @@ FROM ${BUILDER_IMAGE} AS builder
 
 # install build dependencies
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends build-essential git nodejs npm \
+  && apt-get install -y --no-install-recommends build-essential git nodejs npm ca-certificates curl \
   && rm -rf /var/lib/apt/lists/*
 
 # prepare build dir
@@ -46,7 +46,15 @@ RUN mkdir config
 COPY config/config.exs config/${MIX_ENV}.exs config/
 RUN mix deps.compile
 
-RUN mix assets.setup
+# Fetch the Tailwind and esbuild standalone binaries directly (mix assets.setup
+# fails to reach github.com over TLS from the builder image).
+# Keep versions in sync with config/config.exs.
+RUN mkdir -p _build \
+  && curl --retry 5 --retry-all-errors -fsSL -o _build/tailwind-linux-x64 \
+       https://github.com/tailwindlabs/tailwindcss/releases/download/v4.1.12/tailwindcss-linux-x64 \
+  && curl --retry 5 --retry-all-errors -fsSL https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.25.4.tgz \
+       | tar -xzO package/bin/esbuild > _build/esbuild-linux-x64 \
+  && chmod +x _build/tailwind-linux-x64 _build/esbuild-linux-x64
 
 COPY priv priv
 

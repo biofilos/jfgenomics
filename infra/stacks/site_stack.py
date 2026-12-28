@@ -1,17 +1,20 @@
-"""Application resources: App Runner service, secret, CloudFront distribution."""
+"""Application resources: ECS Fargate service, secret, ALB, CloudFront distribution."""
 
 import json
 
 from aws_cdk import (
     CfnOutput,
-    Fn,
+    Duration,
     RemovalPolicy,
     Stack,
-    aws_apprunner as apprunner,
     aws_certificatemanager as acm,
     aws_cloudfront as cloudfront,
     aws_cloudfront_origins as origins,
+    aws_ec2 as ec2,
+    aws_ecs as ecs,
+    aws_elasticloadbalancingv2 as elbv2,
     aws_iam as iam,
+    aws_logs as logs,
     aws_secretsmanager as secretsmanager,
 )
 from constructs import Construct
@@ -25,9 +28,11 @@ class SiteStack(Stack):
         *,
         domain_name: str,
         repository_uri: str,
+        repository_arn: str,
         certificate_arn: str,
         deploy_role_arn: str,
         price_class: str = "100",
+        custom_domain: bool = True,
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
@@ -36,7 +41,6 @@ class SiteStack(Stack):
         secret = secretsmanager.Secret(
             self,
             "SecretKeyBase",
-            secret_name="jfgenomics/secret_key_base",
             description="SECRET_KEY_BASE for the jfgenomics Phoenix release",
             generate_secret_string=secretsmanager.SecretStringGenerator(
                 secret_string_template=json.dumps({"secret_key_base": ""}),
@@ -47,98 +51,154 @@ class SiteStack(Stack):
             removal_policy=RemovalPolicy.RETAIN,
         )
 
-        # Role App Runner uses to pull the image from ECR.
-        ecr_access_role = iam.Role(
+        # App Runner is in maintenance mode and blocked for new services in this
+        # account, so the container runs on ECS Fargate behind an ALB.
+        vpc = ec2.Vpc(
             self,
-            "AppRunnerEcrAccessRole",
-            assumed_by=iam.ServicePrincipal("build.apprunner.amazonaws.com"),
-            managed_policies=[
-                iam.ManagedPolicy.from_aws_managed_policy_name(
-                    "AWSAppRunnerServicePolicyForECRAccess"
+            "Vpc",
+            max_azs=2,
+            nat_gateways=0,
+            subnet_configuration=[
+                ec2.SubnetConfiguration(
+                    name="Public",
+                    subnet_type=ec2.SubnetType.PUBLIC,
+                    cidr_mask=24,
                 )
             ],
         )
 
-        # Role used by the running service (needs Secrets Manager read access).
-        instance_role = iam.Role(
-            self,
-            "AppRunnerInstanceRole",
-            assumed_by=iam.ServicePrincipal("tasks.apprunner.amazonaws.com"),
-        )
-        secret.grant_read(instance_role)
+        cluster = ecs.Cluster(self, "Cluster", vpc=vpc)
 
-        service = apprunner.CfnService(
+        log_group = logs.LogGroup(
+            self,
+            "LogGroup",
+            retention=logs.RetentionDays.TWO_WEEKS,
+            removal_policy=RemovalPolicy.DESTROY,
+        )
+
+        task_definition = ecs.FargateTaskDefinition(
+            self,
+            "TaskDefinition",
+            cpu=256,
+            memory_limit_mib=512,
+            runtime_platform=ecs.RuntimePlatform(
+                cpu_architecture=ecs.CpuArchitecture.X86_64,
+                operating_system_family=ecs.OperatingSystemFamily.LINUX,
+            ),
+        )
+
+        container = task_definition.add_container(
+            "App",
+            image=ecs.ContainerImage.from_registry(f"{repository_uri}:latest"),
+            port_mappings=[
+                ecs.PortMapping(container_port=4000, protocol=ecs.Protocol.TCP)
+            ],
+            environment={
+                "PHX_SERVER": "true",
+                "PHX_HOST": domain_name,
+                "PORT": "4000",
+            },
+            secrets={
+                "SECRET_KEY_BASE": ecs.Secret.from_secrets_manager(
+                    secret, field="secret_key_base"
+                )
+            },
+            logging=ecs.LogDrivers.aws_logs(
+                stream_prefix="jfgenomics", log_group=log_group
+            ),
+        )
+        execution_role = task_definition.obtain_execution_role()
+        secret.grant_read(execution_role)
+        execution_role.add_to_policy(
+            iam.PolicyStatement(
+                actions=["ecr:GetAuthorizationToken"],
+                resources=["*"],
+            )
+        )
+        execution_role.add_to_policy(
+            iam.PolicyStatement(
+                actions=[
+                    "ecr:BatchCheckLayerAvailability",
+                    "ecr:GetDownloadUrlForLayer",
+                    "ecr:BatchGetImage",
+                ],
+                resources=[repository_arn],
+            )
+        )
+
+        service = ecs.FargateService(
             self,
             "Service",
-            service_name="jfgenomics",
-            source_configuration=apprunner.CfnService.SourceConfigurationProperty(
-                auto_deployments_enabled=False,
-                authentication_configuration=apprunner.CfnService.AuthenticationConfigurationProperty(
-                    access_role_arn=ecr_access_role.role_arn
-                ),
-                image_repository=apprunner.CfnService.ImageRepositoryProperty(
-                    image_identifier=f"{repository_uri}:latest",
-                    image_repository_type="ECR",
-                    image_configuration=apprunner.CfnService.ImageConfigurationProperty(
-                        port="4000",
-                        runtime_environment_variables=[
-                            apprunner.CfnService.KeyValuePairProperty(
-                                name="PHX_SERVER", value="true"
-                            ),
-                            apprunner.CfnService.KeyValuePairProperty(
-                                name="PHX_HOST", value=domain_name
-                            ),
-                            apprunner.CfnService.KeyValuePairProperty(
-                                name="PORT", value="4000"
-                            ),
-                        ],
-                        runtime_environment_secrets=[
-                            apprunner.CfnService.KeyValuePairProperty(
-                                name="SECRET_KEY_BASE",
-                                value=f"{secret.secret_arn}:SecretString:secret_key_base",
-                            )
-                        ],
-                    ),
-                ),
-            ),
-            instance_configuration=apprunner.CfnService.InstanceConfigurationProperty(
-                cpu="0.25 vCPU",
-                memory="0.5 GB",
-                instance_role_arn=instance_role.role_arn,
-            ),
-            health_check_configuration=apprunner.CfnService.HealthCheckConfigurationProperty(
-                protocol="HTTP",
+            cluster=cluster,
+            task_definition=task_definition,
+            desired_count=1,
+            assign_public_ip=True,
+            min_healthy_percent=0,
+            max_healthy_percent=200,
+            circuit_breaker=ecs.DeploymentCircuitBreaker(rollback=True),
+        )
+
+        alb = elbv2.ApplicationLoadBalancer(
+            self,
+            "Alb",
+            vpc=vpc,
+            internet_facing=True,
+            idle_timeout=Duration.seconds(120),
+        )
+
+        target_group = elbv2.ApplicationTargetGroup(
+            self,
+            "AppTarget",
+            vpc=vpc,
+            protocol=elbv2.ApplicationProtocol.HTTP,
+            port=4000,
+            targets=[service],
+            health_check=elbv2.HealthCheck(
                 path="/health",
-                healthy_threshold=1,
-                unhealthy_threshold=3,
-                interval=10,
-                timeout=5,
+                healthy_http_codes="200",
+                interval=Duration.seconds(30),
             ),
         )
+
+        listener = alb.add_listener("HttpListener", port=80)
+        listener.add_target_groups("AppTargetGroup", target_groups=[target_group])
 
         # Allow the GitHub Actions deploy role to roll the service.
         deploy_role = iam.Role.from_role_arn(self, "DeployRole", deploy_role_arn)
         iam.Policy(
             self,
-            "DeployRoleAppRunnerPolicy",
+            "DeployRoleEcsPolicy",
             roles=[deploy_role],
             statements=[
                 iam.PolicyStatement(
                     actions=[
-                        "apprunner:StartDeployment",
-                        "apprunner:DescribeService",
+                        "ecs:UpdateService",
+                        "ecs:DescribeServices",
                     ],
-                    resources=[service.attr_service_arn],
+                    resources=[service.service_arn],
                 )
             ],
         )
 
-        # App Runner service URL is https://<id>.<region>.awsapprunner.com
-        origin_domain = Fn.select(1, Fn.split("://", service.attr_service_url))
-
+        # CloudFront reaches the ALB over HTTP on the ALB's public DNS name.
         origin = origins.HttpOrigin(
-            origin_domain,
-            protocol_policy=cloudfront.OriginProtocolPolicy.HTTPS_ONLY,
+            alb.load_balancer_dns_name,
+            protocol_policy=cloudfront.OriginProtocolPolicy.HTTP_ONLY,
+        )
+
+        # HSTS is added at the edge (Phoenix force_ssl is off because CloudFront
+        # reaches the ALB over HTTP).
+        hsts_policy = cloudfront.ResponseHeadersPolicy(
+            self,
+            "SecurityHeaders",
+            security_headers_behavior=cloudfront.ResponseSecurityHeadersBehavior(
+                strict_transport_security=cloudfront.ResponseHeadersStrictTransportSecurity(
+                    access_control_max_age=Duration.days(365),
+                    include_subdomains=True,
+                    preload=True,
+                    override=True,
+                )
+            ),
         )
 
         # Default behavior: no caching, forward everything (LiveView needs this).
@@ -147,6 +207,7 @@ class SiteStack(Stack):
             viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
             cache_policy=cloudfront.CachePolicy.CACHING_DISABLED,
             origin_request_policy=cloudfront.OriginRequestPolicy.ALL_VIEWER,
+            response_headers_policy=hsts_policy,
             compress=True,
         )
 
@@ -155,6 +216,7 @@ class SiteStack(Stack):
             origin=origin,
             viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
             cache_policy=cloudfront.CachePolicy.CACHING_OPTIMIZED,
+            response_headers_policy=hsts_policy,
             compress=True,
         )
 
@@ -164,25 +226,33 @@ class SiteStack(Stack):
             "all": cloudfront.PriceClass.PRICE_CLASS_ALL,
         }
 
-        distribution = cloudfront.Distribution(
-            self,
-            "Distribution",
-            comment=f"{domain_name} Phoenix site",
-            domain_names=[domain_name, f"www.{domain_name}"],
-            certificate=acm.Certificate.from_certificate_arn(
+        distribution_kwargs = {
+            "comment": f"{domain_name} Phoenix site",
+            "minimum_protocol_version": cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
+            "price_class": price_classes[price_class],
+            "default_behavior": default_behavior,
+            "additional_behaviors": {"/assets/*": assets_behavior},
+        }
+        if custom_domain:
+            # CloudFront refuses to create a distribution with these aliases
+            # while the DNS still points them at the old (Amplify) distribution.
+            # Deploy first with enable_custom_domain=false, then switch this on
+            # during cutover.
+            distribution_kwargs["domain_names"] = [domain_name, f"www.{domain_name}"]
+            distribution_kwargs["certificate"] = acm.Certificate.from_certificate_arn(
                 self, "Certificate", certificate_arn
-            ),
-            minimum_protocol_version=cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
-            price_class=price_classes[price_class],
-            default_behavior=default_behavior,
-            additional_behaviors={"/assets/*": assets_behavior},
+            )
+
+        distribution = cloudfront.Distribution(
+            self, "Distribution", **distribution_kwargs
         )
 
         self.service = service
         self.distribution = distribution
 
-        CfnOutput(self, "AppRunnerServiceArn", value=service.attr_service_arn)
-        CfnOutput(self, "AppRunnerServiceUrl", value=service.attr_service_url)
+        CfnOutput(self, "EcsClusterName", value=cluster.cluster_name)
+        CfnOutput(self, "EcsServiceName", value=service.service_name)
+        CfnOutput(self, "AlbDnsName", value=alb.load_balancer_dns_name)
         CfnOutput(self, "DistributionId", value=distribution.distribution_id)
         CfnOutput(
             self, "DistributionDomainName", value=distribution.distribution_domain_name
