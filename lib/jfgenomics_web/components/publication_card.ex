@@ -41,7 +41,10 @@ defmodule JfgenomicsWeb.PublicationCard do
       <p class="mt-1 text-sm text-base-content/70">{@pub.authors}</p>
       <p class="mt-2 text-sm text-base-content/80">
         <span class="italic">{@pub.journal}</span>
-        {@pub.volume} ({@pub.number}){if @pub.pages, do: ": #{@pub.pages}"}
+        {if @pub.volume != "", do: @pub.volume} {if @pub.number != "", do: "(#{@pub.number})"} {if @pub.pages !=
+                                                                                                     "",
+                                                                                                   do:
+                                                                                                     ": #{@pub.pages}"}
       </p>
       <details class="group mt-3">
         <summary class="inline-flex cursor-pointer list-none items-center gap-1 rounded text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">

@@ -14,20 +14,26 @@ defmodule Jfgenomics.Education do
 
   @degrees [
     %{
+      country: "USA",
       title: "Doctor of Philosophy",
       school: "Vanderbilt University",
+      year: 2019,
       area: "Biological Sciences",
       pub_link: "https://academic.oup.com/mbe/article/34/1/215/2655122"
     },
     %{
+      country: "USA",
       title: "Master of Science",
       school: "University of Wyoming",
+      year: 2012,
       area: "Molecular Biology",
       pub_link: "https://doi.org/10.1093/gbe/evt026"
     },
     %{
+      country: "Colombia",
       title: "Bachelor of Science",
       school: "Universidad Nacional de Colombia",
+      year: 2011,
       area: "Biology",
       pub_link: "https://doi.org/10.18475/cjos.v46i2.a19"
     }
