@@ -87,8 +87,9 @@ defmodule Jfgenomics.Cv do
   def make() do
     """
     # Juan Felipe Ortiz
-    + 555 555-5555 | mail@example.com | https://juanfortiz.com
+    https://juanfortiz.com
 
+    #{@intro}
     #{education()}
     #{awards()}
     #{experience()}

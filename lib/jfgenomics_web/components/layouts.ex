@@ -38,13 +38,20 @@ defmodule JfgenomicsWeb.Layouts do
       %{title: "Education", url: ~p"/education"},
       %{title: "Publications", url: ~p"/publications"},
       %{title: "Experience", url: ~p"/experience"},
-      %{title: "Blog", url: ~p"/blog"}
+      %{title: "Blog", url: ~p"/blog"},
+      %{
+        title: "CV",
+        children: [
+          %{title: "HTML", url: ~p"/cv"},
+          %{title: "Markdown", url: ~p"/cv.md", download: "juan_felipe_ortiz_cv.md"}
+        ]
+      }
     ]
 
     assigns = assign(assigns, menu: nav)
 
     ~H"""
-    <header class="max-lg:collapse bg-base-200 lg:mb-48 shadow-sm w-full rounded-md">
+    <header class="max-lg:collapse bg-base-200 lg:mb-48 shadow-sm w-full rounded-md print:hidden">
       <input id="navbar-1-toggle" class="peer hidden" type="checkbox" />
       <label for="navbar-1-toggle" class="fixed inset-0 hidden max-lg:peer-checked:block"></label>
       <nav aria-label="Main navigation" class="collapse-title navbar">
@@ -80,8 +87,8 @@ defmodule JfgenomicsWeb.Layouts do
         </ul>
       </div>
     </header>
-    <main class="px-4 py-20 sm:px-6 lg:px-8">
-      <div class="mx-auto max-w-7xl space-y-4">
+    <main class="px-4 py-20 sm:px-6 lg:px-8 print:p-0">
+      <div class="mx-auto max-w-7xl space-y-4 print:max-w-none">
         {render_slot(@inner_block)}
       </div>
     </main>
@@ -95,7 +102,20 @@ defmodule JfgenomicsWeb.Layouts do
 
   defp nav_items(assigns) do
     ~H"""
-    <li :for={item <- @menu}><a href={item.url}>{item.title}</a></li>
+    <li :for={item <- @menu}>
+      <%= if item[:children] do %>
+        <details>
+          <summary>{item.title}</summary>
+          <ul class="p-2 bg-base-100 rounded-box z-1 w-40 shadow">
+            <li :for={child <- item.children}>
+              <a href={child.url} download={child[:download]}>{child.title}</a>
+            </li>
+          </ul>
+        </details>
+      <% else %>
+        <a href={item.url}>{item.title}</a>
+      <% end %>
+    </li>
     """
   end
 

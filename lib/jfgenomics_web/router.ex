@@ -21,6 +21,8 @@ defmodule JfgenomicsWeb.Router do
     get "/education", PageController, :education
     get "/publications", PageController, :publications
     get "/experience", PageController, :experience
+    get "/cv", CvController, :show
+    get "/cv.md", CvController, :markdown
 
     get "/blog/feed.xml", FeedController, :atom
     get "/sitemap.xml", FeedController, :sitemap

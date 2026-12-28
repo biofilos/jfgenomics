@@ -77,6 +77,75 @@
 
 /* This file is for your main application CSS */
 
+/* Tight, readable CV layout instead of the roomy prose defaults */
+#cv-content > :first-child {
+  margin-top: 0;
+}
+
+#cv-content > :last-child {
+  margin-bottom: 0;
+}
+
+#cv-content h1 {
+  margin-bottom: 0.5rem;
+  font-size: 2rem;
+  line-height: 1.15;
+}
+
+#cv-content h3 {
+  margin-top: 1.25rem;
+  margin-bottom: 0.35rem;
+  padding-bottom: 0.2rem;
+  border-bottom: 1px solid color-mix(in oklch, currentColor 20%, transparent);
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+#cv-content h4 {
+  margin-top: 0.75rem;
+  margin-bottom: 0.15rem;
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+#cv-content p {
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+  line-height: 1.5;
+}
+
+#cv-content ul {
+  margin-top: 0.2rem;
+  margin-bottom: 0.5rem;
+  padding-left: 1.25rem;
+}
+
+#cv-content li {
+  margin-top: 0;
+  margin-bottom: 0;
+  line-height: 1.4;
+}
+
+/* Print-friendly CV output */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+
+  #cv-content {
+    border: 0 !important;
+    background: transparent !important;
+    color: #111 !important;
+    padding: 0 !important;
+  }
+
+  #cv-content * {
+    color: #111 !important;
+  }
+}
+
 /* Shiki code blocks styling */
 .shiki {
   padding: 1rem 1.25rem;

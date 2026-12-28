@@ -62,6 +62,8 @@ defmodule JfgenomicsWeb.PageControllerTest do
       # Dark theme is hardcoded, navigation and favicon are present
       assert Enum.any?(LazyHTML.query(doc, ~s(html[data-theme="dark"])))
       assert Enum.any?(LazyHTML.query(doc, ~s(nav[aria-label="Main navigation"])))
+      assert Enum.any?(LazyHTML.query(doc, ~s(a[href="/cv"])))
+      assert Enum.any?(LazyHTML.query(doc, ~s(a[href="/cv.md"])))
       assert Enum.any?(LazyHTML.query(doc, ~s(link[rel="icon"])))
       assert Enum.any?(LazyHTML.query(doc, ~s(meta[name="description"])))
     end

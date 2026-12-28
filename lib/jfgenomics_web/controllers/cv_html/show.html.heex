@@ -1,0 +1,23 @@
+<Layouts.app flash={@flash}>
+  <div class="max-w-4xl mx-auto">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
+      <p class="text-sm text-base-content/70">
+        View and print this CV, or download the Markdown source.
+      </p>
+      <.button
+        href={~p"/cv.md"}
+        download="juan_felipe_ortiz_cv.md"
+        variant="primary"
+      >
+        <.icon name="hero-arrow-down-tray" class="size-4" /> Download Markdown
+      </.button>
+    </div>
+
+    <article
+      id="cv-content"
+      class="prose prose-invert max-w-none rounded-box border border-base-300 bg-base-100 p-6 sm:p-10"
+    >
+      {Phoenix.HTML.raw(@cv_html)}
+    </article>
+  </div>
+</Layouts.app>
