@@ -1,13 +1,12 @@
 defmodule JfgenomicsWeb.EducationCard do
   @moduledoc """
-  Card component for an education entry: a header with an academic-cap
-  icon, the degree title and area, the school, and a footer with the
-  degree's representative publication plus a link to it.
+  Card component for an education entry: the degree title and area,
+  the school, and a footer with the degree's representative publication
+  plus a link to it.
   """
   use Phoenix.Component
 
   import JfgenomicsWeb.Card
-  import JfgenomicsWeb.CoreComponents, only: [icon: 1]
   import JfgenomicsWeb.ExtLink
 
   @doc """
@@ -42,17 +41,11 @@ defmodule JfgenomicsWeb.EducationCard do
   def education_card(assigns) do
     ~H"""
     <.card class={["flex flex-col gap-4", @class]}>
-      <header class="flex items-center gap-3">
-        <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <.icon name="hero-academic-cap" class="size-6" />
-        </span>
-        <div>
-          <h3 class="text-xl font-semibold leading-tight">{@title}</h3>
-          <p class="text-base-content/70">{@area}</p>
-        </div>
+      <header>
+        <h3 class="text-xl font-semibold leading-tight">{@title}</h3>
+        <p class="text-base-content/70">{@area}</p>
       </header>
-      <p class="flex items-center gap-2 font-medium text-base-content/80">
-        <.icon name="hero-building-library" class="size-5 shrink-0 text-base-content/60" />
+      <p class="font-medium text-base-content/80">
         {@school}
       </p>
       <div :if={@publication} class="mt-auto rounded-lg border border-base-300 bg-base-200/60 p-4">
@@ -61,7 +54,7 @@ defmodule JfgenomicsWeb.EducationCard do
           href={@pub_link}
           class="mt-2 inline-flex items-center gap-1 text-sm font-medium link link-primary"
         >
-          Read publication <.icon name="hero-arrow-top-right-on-square" class="size-4" />
+          Read publication
         </.ext_link>
       </div>
     </.card>

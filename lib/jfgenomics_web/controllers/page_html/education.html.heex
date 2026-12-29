@@ -26,7 +26,6 @@
       >
         <.icon_list_item
           :for={award <- @awards}
-          icon="hero-trophy"
           title={award.name}
           subtitle={award.institution}
           badges={[award.time]}
@@ -42,7 +41,6 @@
       >
         <.icon_list_item
           :for={course <- @courses}
-          icon="hero-book-open"
           title={course.name}
           subtitle={course.institution}
           badges={[course.place, "#{course.duration}, #{course.year}"]}

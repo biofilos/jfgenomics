@@ -55,7 +55,6 @@ defmodule JfgenomicsWeb.ContentComponentsTest do
     doc =
       rendered_to_string(~H"""
       <.icon_list_item
-        icon="hero-trophy"
         title="Best Poster"
         subtitle="Some Conference"
         badges={["2024", "USA"]}

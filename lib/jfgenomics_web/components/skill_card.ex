@@ -1,7 +1,7 @@
 defmodule JfgenomicsWeb.SkillCard do
   @moduledoc """
-  Card component for a skill category: a header with a heroicon and the
-  category name, and a body of chips with each skill's icon and name.
+  Card component for a skill category: a header with an optional heroicon
+  and the category name, and a body of chips with each skill's icon and name.
 
   Skill icons are devicons by default; a skill whose icon starts with
   `"hero-"` is rendered as a heroicon instead (useful for tools that have
@@ -19,7 +19,7 @@ defmodule JfgenomicsWeb.SkillCard do
 
   ## Attributes
   - `title` - category name, e.g. "Cloud, DevOps" (required)
-  - `icon` - heroicon name for the category header (required)
+  - `icon` - optional heroicon name for the category header
   - `skills` - list of `%{name:, icon:}` maps; `icon` is a devicon name
     or a `"hero-*"` heroicon name. Optional `:badge` key, e.g. "learning"
   - `class` - optional additional CSS classes
@@ -36,7 +36,7 @@ defmodule JfgenomicsWeb.SkillCard do
       />
   """
   attr :title, :string, required: true
-  attr :icon, :string, required: true
+  attr :icon, :string, default: nil
   attr :skills, :list, required: true
   attr :class, :string, default: ""
 
@@ -44,7 +44,10 @@ defmodule JfgenomicsWeb.SkillCard do
     ~H"""
     <.card class={["flex flex-col gap-5", @class]}>
       <header class="flex items-center gap-3">
-        <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <span
+          :if={@icon}
+          class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
+        >
           <.icon name={@icon} class="size-6" />
         </span>
         <h3 class="text-xl font-semibold">{@title}</h3>
