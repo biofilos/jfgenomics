@@ -41,6 +41,10 @@ defmodule JfgenomicsWeb.Devicon do
          end)
          |> Map.new()
 
+  if map_size(@icons) == 0 do
+    raise "No devicon SVGs found in #{@icons_dir}. Ensure assets/vendor/devicon is present before compiling."
+  end
+
   @doc """
   Renders a devicon SVG inline.
 

@@ -60,10 +60,12 @@ COPY priv priv
 
 COPY lib lib
 
+# Copy assets before compiling so compile-time consumers of asset files
+# (e.g. the Devicon component reading SVGs) see them.
+COPY assets assets
+
 # Compile the release
 RUN mix compile
-
-COPY assets assets
 
 # install JS dependencies used by esbuild (shiki, devicon, etc.)
 RUN cd assets && npm ci
