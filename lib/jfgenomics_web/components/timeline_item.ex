@@ -4,10 +4,11 @@ defmodule JfgenomicsWeb.TimelineItem do
   title and badges, a prose body (which may contain links), and a row of
   highlight chips.
 
-  Entries must be wrapped in an element with a left border that acts as
-  the timeline's line:
+  Each entry draws its own segment of the timeline line down to the next
+  marker; the last entry omits it, so the line ends cleanly at the final
+  marker. Entries must be wrapped in a flex column with `gap-10`:
 
-      <ol class="ms-6 flex flex-col gap-10 border-s-2 border-primary/25">
+      <ol class="ms-6 flex flex-col gap-10">
         <.timeline_item title="Senior Bioinformatics Engineer · Lifebit" badges={["Current"]}>
           At <.link href="https://lifebit.ai">Lifebit</.link>, ...
         </.timeline_item>
@@ -43,6 +44,10 @@ defmodule JfgenomicsWeb.TimelineItem do
   def timeline_item(assigns) do
     ~H"""
     <li class={["group relative ps-12", @class]}>
+      <span
+        aria-hidden="true"
+        class="absolute -start-[2px] top-5 -bottom-15 w-0.5 bg-primary/25 group-last:hidden"
+      />
       <span class="absolute -start-[21px] top-0 flex size-10 items-center justify-center rounded-full border border-primary/40 bg-base-100 text-primary transition-transform duration-300 group-hover:scale-110">
         <.icon name={@icon} class="size-5" />
       </span>
